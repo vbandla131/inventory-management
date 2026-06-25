@@ -27,6 +27,50 @@
         </div>
       </div>
 
+      <div v-if="submittedOrders.length > 0" class="card">
+        <div class="card-header">
+          <h3 class="card-title">{{ t('orders.submittedOrders') }} ({{ submittedOrders.length }})</h3>
+        </div>
+        <div class="table-container">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th style="width: 130px">{{ t('orders.table.orderNumber') }}</th>
+                <th style="width: 200px">{{ t('orders.table.items') }}</th>
+                <th style="width: 130px">{{ t('orders.table.status') }}</th>
+                <th style="width: 140px">{{ t('orders.table.orderDate') }}</th>
+                <th style="width: 140px">{{ t('orders.table.expectedDelivery') }}</th>
+                <th style="width: 120px">{{ t('orders.table.totalValue') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in submittedOrders" :key="order.id">
+                <td style="width: 130px"><strong>{{ order.order_number }}</strong></td>
+                <td style="width: 200px">
+                  <details class="items-details">
+                    <summary class="items-summary">
+                      {{ t('orders.itemsCount', { count: order.items.length }) }}
+                    </summary>
+                    <div class="items-dropdown">
+                      <div v-for="(item, idx) in order.items" :key="idx" class="item-entry">
+                        <span class="item-name">{{ item.name }}</span>
+                        <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ ${{ item.unit_price }}</span>
+                      </div>
+                    </div>
+                  </details>
+                </td>
+                <td style="width: 130px">
+                  <span class="badge info">{{ order.status }}</span>
+                </td>
+                <td style="width: 140px">{{ formatDate(order.order_date) }}</td>
+                <td style="width: 140px">{{ formatDate(order.expected_delivery) }}</td>
+                <td style="width: 120px"><strong>${{ order.total_value.toLocaleString() }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">{{ t('orders.allOrders') }} ({{ orders.length }})</h3>
@@ -45,7 +89,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="order in orders" :key="order.id">
+              <tr v-for="order in regularOrders" :key="order.id">
                 <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
                 <td class="col-customer">{{ translateCustomerName(order.customer) }}</td>
                 <td class="col-items">
@@ -129,6 +173,9 @@ export default {
       loadOrders()
     })
 
+    const submittedOrders = computed(() => orders.value.filter(o => o.is_restocking))
+    const regularOrders = computed(() => orders.value.filter(o => !o.is_restocking))
+
     const getOrdersByStatus = (status) => {
       return orders.value.filter(order => order.status === status)
     }
@@ -160,6 +207,8 @@ export default {
       loading,
       error,
       orders,
+      submittedOrders,
+      regularOrders,
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,
